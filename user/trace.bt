@@ -1,0 +1,50 @@
+#!/usr/bin/env bpftrace
+
+BEGIN
+{
+    @t0 = nsecs;
+    printf("COMM,PID,RUNQ_MS,TOTAL_MS\n");
+}
+
+// When a new task is created
+tracepoint:sched:sched_wakeup_new
+/ nsecs > @t0 /
+{
+    @start[args->pid] = nsecs;
+    @qtime[args->pid] = nsecs;
+}
+
+// When any task is woken up
+tracepoint:sched:sched_wakeup
+/ nsecs > @t0 /
+{
+    @qtime[args->pid] = nsecs;
+}
+
+// On context switch
+tracepoint:sched:sched_switch
+{
+    $next = args->next_pid;
+    $prev = args->prev_pid;
+
+    // Accumulate runqueue time for the next task
+    if (@qtime[$next]){
+        @runq[$next] += (nsecs - @qtime[$next]);
+        delete(@qtime[$next]);
+    }
+
+    if ((args->prev_state & 0x00000080) && @start[$prev]){
+        $runq_ms = @runq[$prev] / 1e6;
+        $total_ms = (nsecs - @start[$prev]) / 1e6;
+        printf("%s, %d, %d, %d\n", args->prev_comm, $prev, $runq_ms, $total_ms);
+
+        // Clean up
+        delete(@runq[$prev]);
+        delete(@qtime[$prev]);
+        delete(@start[$prev]);
+    }
+}
+
+
+
+
