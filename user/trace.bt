@@ -2,49 +2,61 @@
 
 BEGIN
 {
-    @t0 = nsecs;
     printf("COMM,PID,RUNQ_MS,TOTAL_MS\n");
 }
 
-// When a new task is created
-tracepoint:sched:sched_wakeup_new
-/ nsecs > @t0 /
-{
-    @start[args->pid] = nsecs;
-    @qtime[args->pid] = nsecs;
-}
+/*** ENQUEUE HOOKS FOR ALL CLASSES ***/
 
-// When any task is woken up
-tracepoint:sched:sched_wakeup
-/ nsecs > @t0 /
+kprobe:enqueue_task_fair,
+kprobe:enqueue_task_rt,
+kprobe:enqueue_task_dl
+/ arg1 /
 {
-    @qtime[args->pid] = nsecs;
-}
+    $p = (struct task_struct *)arg1;
+    $pid = $p->pid;
 
-// On context switch
-tracepoint:sched:sched_switch
-{
-    $next = args->next_pid;
-    $prev = args->prev_pid;
-
-    // Accumulate runqueue time for the next task
-    if (@qtime[$next]){
-        @runq[$next] += (nsecs - @qtime[$next]);
-        delete(@qtime[$next]);
+    if (!@start_time[$pid]) {
+        @start_time[$pid] = (uint64)nsecs;
+        @comm[$pid] = $p->comm;
+        @runq_time[$pid] = (uint64)0;
     }
 
-    if ((args->prev_state & 0x00000080) && @start[$prev]){
-        $runq_ms = @runq[$prev] / 1e6;
-        $total_ms = (nsecs - @start[$prev]) / 1e6;
-        printf("%s, %d, %d, %d\n", args->prev_comm, $prev, $runq_ms, $total_ms);
+    @enqueue_time[$pid] = (uint64)nsecs;
+}
 
-        // Clean up
-        delete(@runq[$prev]);
-        delete(@qtime[$prev]);
-        delete(@start[$prev]);
+/*** DEQUEUE HOOKS FOR ALL CLASSES ***/
+
+kprobe:dequeue_task_fair,
+kprobe:dequeue_task_rt,
+kprobe:dequeue_task_dl
+/ arg1 /
+{
+    $p = (struct task_struct *)arg1;
+    $pid = $p->pid;
+
+    if (@enqueue_time[$pid]) {
+        $now = (uint64)nsecs;
+        $delta = $now - @enqueue_time[$pid];
+        @runq_time[$pid] = (uint64)@runq_time[$pid] + $delta;
+        delete(@enqueue_time[$pid]);
     }
 }
 
+/*** EXIT HANDLER: Print and cleanup ***/
 
+tracepoint:sched:sched_process_exit
+/ @start_time[args.pid] /
+{
+    $pid = args.pid;
+    $now = (uint64)nsecs;
 
+    $total_ms = ((uint64)$now - (uint64)@start_time[$pid]) / (uint64)1000000;
+    $runq_ms = (uint64)@runq_time[$pid] / (uint64)1000000;
 
+    printf("%s,%d,%llu,%llu\n", @comm[$pid], $pid, $runq_ms, $total_ms);
+
+    delete(@start_time[$pid]);
+    delete(@runq_time[$pid]);
+    delete(@enqueue_time[$pid]);
+    delete(@comm[$pid]);
+}
