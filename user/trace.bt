@@ -60,3 +60,10 @@ tracepoint:sched:sched_process_exit
     delete(@enqueue_time[$pid]);
     delete(@comm[$pid]);
 }
+END 
+{
+    clear(@start_time);
+    clear(@runq_time);
+    clear(@enqueue_time);
+    clear(@comm);
+}
