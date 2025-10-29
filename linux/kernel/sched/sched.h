@@ -78,6 +78,7 @@
 struct rq;
 struct cfs_rq;
 struct rt_rq;
+struct oven_rq;
 struct sched_group;
 struct cpuidle_state;
 
@@ -898,6 +899,11 @@ struct dl_rq {
 	u64			bw_ratio;
 };
 
+struct oven_rq {
+	unsigned long oven_nr_running;
+	struct list_head queue;
+};
+
 #ifdef CONFIG_FAIR_GROUP_SCHED
 
 /* An entity is a task if it doesn't "own" a runqueue */
@@ -1135,6 +1141,7 @@ struct rq {
 	struct cfs_rq		cfs;
 	struct rt_rq		rt;
 	struct dl_rq		dl;
+	struct oven_rq		oven;
 #ifdef CONFIG_SCHED_CLASS_EXT
 	struct scx_rq		scx;
 #endif
@@ -2543,6 +2550,7 @@ extern const struct sched_class dl_sched_class;
 extern const struct sched_class rt_sched_class;
 extern const struct sched_class fair_sched_class;
 extern const struct sched_class idle_sched_class;
+extern const struct sched_class oven_sched_class;
 
 /*
  * Iterate only active classes. SCX can take over all fair tasks or be
@@ -3186,6 +3194,7 @@ static inline void resched_latency_warn(int cpu, u64 latency) { }
 extern void init_cfs_rq(struct cfs_rq *cfs_rq);
 extern void init_rt_rq(struct rt_rq *rt_rq);
 extern void init_dl_rq(struct dl_rq *dl_rq);
+extern void init_oven_rq(struct oven_rq *oven_rq);
 
 extern void cfs_bandwidth_usage_inc(void);
 extern void cfs_bandwidth_usage_dec(void);
