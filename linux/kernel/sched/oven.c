@@ -8,6 +8,25 @@ void init_oven_rq(struct oven_rq *oven_rq)
 	oven_rq->oven_nr_running = 0;
 }
 
+static void update_curr_oven(struct rq *rq)
+{
+	struct task_struct *curr = rq->curr;
+	u64 now, delta_exec;
+
+	if (curr->sched_class != &oven_sched_class)
+		return;
+
+	now = rq_clock_task(rq);
+	delta_exec = now - curr->se.exec_start;
+	if (unlikely((s64)delta_exec <= 0))
+		return;
+
+	curr->se.exec_start = now;
+	curr->se.sum_exec_runtime += delta_exec;
+
+	cpuacct_charge(curr, delta_exec);
+}
+
 static void enqueue_task_oven(struct rq *rq, struct task_struct *p, int flags)
 {
 	struct oven_rq *oven_rq = &rq->oven;
@@ -21,11 +40,14 @@ static void enqueue_task_oven(struct rq *rq, struct task_struct *p, int flags)
 
 static bool dequeue_task_oven(struct rq *rq, struct task_struct *p, int flags)
 {
+	update_curr_oven(rq);
 	struct oven_rq *oven_rq = &rq->oven;
 	struct sched_oven_entity *oven_se = &p->oven;
-
-	list_del_init(&oven_se->run_list);
-	oven_rq->oven_nr_running--;
+	if (!list_empty(&oven_se->run_list))
+	{
+		list_del_init(&oven_se->run_list);
+		oven_rq->oven_nr_running--;
+	}
 
 	pr_info("OVEN: Dequeued task %d\n", p->pid);
 	return true;
@@ -35,7 +57,7 @@ static struct task_struct *pick_next_task_oven(struct rq *rq, struct task_struct
 {
 	struct oven_rq *oven_rq = &rq->oven;
 
-	if (list_empty(&oven_rq->queue))
+	if (oven_rq->oven_nr_running == 0 || list_empty(&oven_rq->queue))
 		return NULL;
 
 	struct sched_oven_entity *oven_se = list_first_entry(
@@ -54,6 +76,7 @@ static void yield_task_oven(struct rq *rq)
 
 static void task_tick_oven(struct rq *rq, struct task_struct *curr, int queued)
 {
+	update_curr_oven(rq);
 
 }
 
@@ -61,11 +84,6 @@ static void task_tick_oven(struct rq *rq, struct task_struct *curr, int queued)
 static void prio_changed_oven(struct rq *rq, struct task_struct *p, int oldprio)
 {
 	
-}
-
-static void update_curr_oven(struct rq *rq)
-{
-
 }
 
 DEFINE_SCHED_CLASS(oven) = {

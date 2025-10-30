@@ -9,7 +9,8 @@ BEGIN
 
 kprobe:enqueue_task_fair,
 kprobe:enqueue_task_rt,
-kprobe:enqueue_task_dl
+kprobe:enqueue_task_dl,
+kprobe:enqueue_task_oven
 / arg1 /
 {
     $p = (struct task_struct *)arg1;
@@ -28,7 +29,8 @@ kprobe:enqueue_task_dl
 
 kprobe:dequeue_task_fair,
 kprobe:dequeue_task_rt,
-kprobe:dequeue_task_dl
+kprobe:dequeue_task_dl,
+kprobe:dequeue_task_oven
 / arg1 /
 {
     $p = (struct task_struct *)arg1;
