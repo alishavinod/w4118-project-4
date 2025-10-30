@@ -7113,6 +7113,9 @@ const struct sched_class *__setscheduler_class(int policy, int prio)
 		return &ext_sched_class;
 #endif
 
+	if (policy == SCHED_OVEN)
+		return &oven_sched_class;
+
 	return &fair_sched_class;
 }
 
@@ -8484,11 +8487,15 @@ void __init sched_init(void)
 #endif
 	BUG_ON(!sched_class_above(&dl_sched_class, &rt_sched_class));
 	BUG_ON(!sched_class_above(&rt_sched_class, &fair_sched_class));
-	BUG_ON(!sched_class_above(&fair_sched_class, &idle_sched_class));
+
 #ifdef CONFIG_SCHED_CLASS_EXT
 	BUG_ON(!sched_class_above(&fair_sched_class, &ext_sched_class));
-	BUG_ON(!sched_class_above(&ext_sched_class, &idle_sched_class));
+	BUG_ON(!sched_class_above(&ext_sched_class, &oven_sched_class));
+#else
+	BUG_ON(!sched_class_above(&fair_sched_class, &oven_sched_class));
 #endif
+
+	BUG_ON(!sched_class_above(&oven_sched_class, &idle_sched_class));
 
 	wait_bit_init();
 
@@ -8553,6 +8560,7 @@ void __init sched_init(void)
 		init_cfs_rq(&rq->cfs);
 		init_rt_rq(&rq->rt);
 		init_dl_rq(&rq->dl);
+		init_oven_rq(&rq->oven);
 #ifdef CONFIG_FAIR_GROUP_SCHED
 		INIT_LIST_HEAD(&rq->leaf_cfs_rq_list);
 		rq->tmp_alone_branch = &rq->leaf_cfs_rq_list;

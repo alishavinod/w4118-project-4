@@ -552,8 +552,9 @@ recheck:
 	if (attr->sched_priority > MAX_RT_PRIO-1)
 		return -EINVAL;
 	if ((dl_policy(policy) && !__checkparam_dl(attr)) ||
-	    (rt_policy(policy) != (attr->sched_priority != 0)))
-		return -EINVAL;
+        (rt_policy(policy) != (attr->sched_priority != 0)) ||
+        (policy == SCHED_OVEN && attr->sched_priority != 0))
+	   return -EINVAL;
 
 	if (user) {
 		retval = user_check_sched_setscheduler(p, attr, policy, reset_on_fork);
