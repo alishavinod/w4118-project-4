@@ -1,14 +1,41 @@
-This file should contain:
+Team Members:
 
--	Name & UNI for all group members
--	Homework assignment number
--	How/what each group member contributed to the submission
--	Description for each part
+Alisha Vinod - av3311
+Owen Keith - ock2103
+Jenny Leana Fotso Ngompe - jf3433
 
-The description should indicate whether your solution for the part is working
-or not, the files you modified/added for your solution, and how you tested any
-code written for the part.
+Homework Assignment 4
 
-You may also want to include anything else you would like to communicate to
-the grader, such as extra functionality you implemented or how you tried to
-fix your non-working code.
+Contributions:
+
+Alisha Vinod
+Part 2 - ...
+
+Owen Keith
+Part 1 - ...
+Part 2 - ...
+
+Jenny Leana Fotso Ngompe
+Part 1 - Implementing measure scheduler performance with eBPF
+Part 3 - making oven the default scheduler 
+
+Description
+Part 1 
+
+Part 2
+
+Part 3
+1. Making the init task run under your scheduler by editing init_task.c:
+- .policy = SCHED_NORMAL to .policy = SCHED_OVEN and adding .sched_class = &oven_sched_class
+2. Ensure new tasks are created with SCHED_OVEN / oven_sched_class by default by editing core.c
+- when the fork attempts to revert to priority/policy after forking rathering then setting p->policy = SCHED_NORMAL to p -> policy = SCHED_OVEN 
+- additionally we treat SCHED_NORMAL as OVEN_SCHED by ensuring that if a p->policy is set to SCHED_NORMAL we set p->sched_class = &oven_sched_class #this might be ruedundant given that I alread set the policy to SCHED_OVEN above
+- initialixe the oven cpu : init_oven_rq(&rq->oven) 
+3. Conically initialize the new kthread to oven scheduler
+- replace sched_setscheduler_nocheck(current, SCHED_NORMAL, &param); with sched_setscheduler_nocheck(current, SCHED_OVEN, &param);
+
+
+Part 4
+Part 5
+Part 6
+Part 7
