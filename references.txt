@@ -1,23 +1,31 @@
 Reference List for W4118 Homework
 
-/* include the following statement if you have not referenced anything */
+
 In doing my homework, I certify that I have not used any materials
 other than the course textbooks and Linux source code, and I have not
 discussed the homework assignment with anyone other than the W4118
 instructional staff and, for the team programming portion of the assignment,
 my team.
 
-/* OR delete the above statement and include a list of references */
-1.  http://www.sanfoundry.com/operating-system-questions-answers-processes/,
-used for answering Exercise 1.4.
+Alisha Vinod
+av3311
 
-2.  John Doe (abc1234@columbia.edu), discussed concepts for Exercise 1.6.
+In doing my homework, I certify that I have not used any materials
+other than the course textbooks and Linux source code, and I have not
+discussed the homework assignment with anyone other than the W4118
+instructional staff and, for the team programming portion of the assignment,
+my team.
+Owen Keith 
+ock2103
 
-3.  http://www.sanfoundry.com/operating-system-questions-answers-processes/,
-used for doing programming part 3.
+PART 1 
+1. https://docs.kernel.org/trace/tracepoints.html
+2. https://riptides.io/blog-post/from-breakpoints-to-tracepoints-an-introduction-to-linux-kernel-tracing
+PART 2
+1. https://documentation.ubuntu.com/real-time/latest/explanation/schedulers/
+2. https://people.kernel.org/linusw/#:~:text=Until%20this%20point%20we%20have%20been%20running,even%20appear%20in%20procfs%20in%20/proc%20
+3. https://sthbrx.github.io/blog/2024/03/21/lifecycle-of-a-kernel-task/#:~:text=After this%2C the boot task,marks completed after creating kthreadd
+4. https://linux-audit.com/kernel/scheduler/#:~:text=Deadline First (EDF)-,Completely Fair Scheduler (CFS),SCHED_IDLE
 
-4.  http://wiki.c2.com/?WeirdErrorMessages, used for debugging programming part 1.
-
-/* replace with your name and UNI */
-YOUR NAME
-YOUR UNI
+Jenny Leana Fotso Ngompe 
+jf3433
