@@ -69,7 +69,7 @@
 #include <linux/wait_bit.h>
 #include <linux/workqueue_api.h>
 #include <linux/delayacct.h>
-#include <linux/sched/topology.h>
+#include <linux/mmu_context.h>
 
 #include <trace/events/power.h>
 #include <trace/events/sched.h>
@@ -908,7 +908,7 @@ struct dl_rq {
 };
 
 struct oven_rq {
-	unsigned long oven_nr_running;
+	unsigned int oven_nr_running;
 	struct list_head queue;
 };
 
@@ -2634,7 +2634,7 @@ static inline bool task_allowed_on_cpu(struct task_struct *p, int cpu)
 		return false;
 
 	/* Can @cpu run a user thread? */
-	if (!(p->flags & PF_KTHREAD) && !cpumask_test_cpu(cpu, p->cpus_ptr))
+	if (!(p->flags & PF_KTHREAD) && !task_cpu_possible(cpu, p))
 		return false;
 
 	return true;
