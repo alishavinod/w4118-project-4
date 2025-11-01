@@ -3204,6 +3204,8 @@ extern void init_rt_rq(struct rt_rq *rt_rq);
 extern void init_dl_rq(struct dl_rq *dl_rq);
 extern void init_oven_rq(struct oven_rq *oven_rq);
 
+//extern void init_sched_oven_entity(struct task_struct *p);
+
 extern void cfs_bandwidth_usage_inc(void);
 extern void cfs_bandwidth_usage_dec(void);
 
