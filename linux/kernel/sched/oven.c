@@ -44,11 +44,14 @@ static void enqueue_task_oven(struct rq *rq, struct task_struct *p, int flags)
     list_add_tail(&oven_se->run_list, &oven_rq->queue);
     oven_rq->oven_nr_running++;
     add_nr_running(rq, 1);
-    p->oven.time_slice = 1;  
+    p->se.exec_start = rq_clock_task(rq);
+    p->oven.time_slice = 1;
 
     pr_info("OVEN: enqueue pid=%d now nr_running=%u\n",
-            p->pid, oven_rq->oven_nr_running);
+            p->pid,
+            oven_rq->oven_nr_running);
 }
+
 
 static bool dequeue_task_oven(struct rq *rq, struct task_struct *p, int flags)
 {
@@ -65,12 +68,12 @@ static bool dequeue_task_oven(struct rq *rq, struct task_struct *p, int flags)
     list_del_init(&oven_se->run_list);
     oven_rq->oven_nr_running--;
     sub_nr_running(rq, 1);
+    p->oven.time_slice = 0;
 
     pr_info("OVEN: dequeue pid=%d now nr_running=%u\n",
             p->pid, oven_rq->oven_nr_running);
     return true;
 }
-
 
 static struct task_struct *pick_task_oven(struct rq *rq)
 {
@@ -105,21 +108,33 @@ static void yield_task_oven(struct rq *rq)
 	pr_info("OVEN: yield_task_oven\n");
 }
 
-static void task_tick_oven(struct rq *rq, struct task_struct *curr, int queued)
+static void task_tick_oven(struct rq *rq,
+                           struct task_struct *curr,
+                           int queued)
 {
-	update_curr_oven(rq);
+    struct oven_rq *oven_rq = &rq->oven;
+
+    update_curr_oven(rq);
+    
     if (curr->sched_class != &oven_sched_class)
         return;
 
-    if (--curr->oven.time_slice <= 0) {
-        struct oven_rq *oven_rq = &rq->oven;
+    if (--curr->oven.time_slice > 0)
+        return;
 
+    curr->oven.time_slice = 1;
+
+    if (oven_rq->oven_nr_running > 1) {
         if (!list_empty(&curr->oven.run_list))
             list_move_tail(&curr->oven.run_list, &oven_rq->queue);
 
-        curr->oven.time_slice = 1;
+        pr_info("OVEN: Time slice expired, pid=%d (rotating)\n",
+                curr->pid);
+
         resched_curr(rq);
-        pr_info("OVEN: Time slice expired, pid=%d\n", curr->pid);
+    } else {
+        pr_debug("OVEN: Time slice expired, pid=%d (solo)\n",
+                 curr->pid);
     }
 }
 
@@ -128,6 +143,7 @@ static void prio_changed_oven(struct rq *rq, struct task_struct *p, int oldprio)
 	
 }
 
+
 static void put_prev_task_oven(struct rq *rq,
                                struct task_struct *prev,
                                struct task_struct *next)
@@ -135,12 +151,11 @@ static void put_prev_task_oven(struct rq *rq,
     if (prev->sched_class != &oven_sched_class)
         return;
 
-    struct oven_rq *oven_rq = &rq->oven;
+    update_curr_oven(rq);
 
-    if (!list_empty(&prev->oven.run_list))
-        list_move_tail(&prev->oven.run_list, &oven_rq->queue);
-
-    pr_debug("OVEN: put_prev_task_oven pid=%d\n", prev->pid);
+    pr_debug("OVEN: put_prev_task_oven prev=%d next=%d\n",
+             prev->pid,
+             next ? next->pid : -1);
 }
 
 static void switched_to_oven(struct rq *rq, struct task_struct *p)
@@ -151,10 +166,13 @@ static void switched_to_oven(struct rq *rq, struct task_struct *p)
 
     if (task_current(rq, p)) {
         p->se.exec_start = rq_clock_task(rq);
+        p->oven.time_slice = 1;
         return;
     }
 
-    if (task_on_rq_queued(p)) {
+    if (list_empty(&p->oven.run_list)) {
+        enqueue_task_oven(rq, p, 0);
+    } else {
         resched_curr(rq);
     }
 }
