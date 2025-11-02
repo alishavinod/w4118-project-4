@@ -720,7 +720,8 @@ struct sched_dl_entity {
 };
 
 struct sched_oven_entity {
-	struct list_head		run_list; 
+	struct list_head		run_list;
+	u64 time_slice;
 };
 
 #ifdef CONFIG_UCLAMP_TASK
