@@ -4503,7 +4503,6 @@ static void __sched_fork(unsigned long clone_flags, struct task_struct *p)
 
 	init_dl_entity(&p->dl);
 	INIT_LIST_HEAD(&p->oven.run_list);
-	p->oven.time_slice = 1;
 	INIT_LIST_HEAD(&p->rt.run_list);
 	p->rt.timeout		= 0;
 	p->rt.time_slice	= sched_rr_timeslice;
