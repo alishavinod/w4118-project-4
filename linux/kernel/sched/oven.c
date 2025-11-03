@@ -36,20 +36,18 @@ static void enqueue_task_oven(struct rq *rq, struct task_struct *p, int flags)
     struct oven_rq *oven_rq = &rq->oven;
     struct sched_oven_entity *oven_se = &p->oven;
 
-    if (!list_empty(&oven_se->run_list)) {
-        pr_debug("OVEN: enqueue_task_oven: pid=%d already on rq\n", p->pid);
-        return;
-    }
+    if (list_empty(&oven_se->run_list))
+        INIT_LIST_HEAD(&oven_se->run_list);
 
     list_add_tail(&oven_se->run_list, &oven_rq->queue);
     oven_rq->oven_nr_running++;
-    add_nr_running(rq, 1);
-    p->se.exec_start = rq_clock_task(rq);
-    p->oven.time_slice = 1;
 
-    pr_info("OVEN: enqueue pid=%d now nr_running=%u\n",
-            p->pid,
-            oven_rq->oven_nr_running);
+    if (flags & ENQUEUE_WAKEUP)
+        p->oven.time_slice = 1;
+    p->se.exec_start = rq_clock_task(rq);
+
+    pr_info("OVEN: enqueue pid=%d flags=0x%x nr_running=%u\n",
+            p->pid, flags, oven_rq->oven_nr_running);
 }
 
 
@@ -61,17 +59,16 @@ static bool dequeue_task_oven(struct rq *rq, struct task_struct *p, int flags)
     update_curr_oven(rq);
 
     if (list_empty(&oven_se->run_list)) {
-        pr_debug("OVEN: dequeue_task_oven: pid=%d not on rq\n", p->pid);
+        pr_info("OVEN: dequeue_task_oven: pid=%d not on rq flags=0x%x\n", p->pid, flags);
         return false;
     }
 
     list_del_init(&oven_se->run_list);
     oven_rq->oven_nr_running--;
-    sub_nr_running(rq, 1);
     p->oven.time_slice = 0;
 
-    pr_info("OVEN: dequeue pid=%d now nr_running=%u\n",
-            p->pid, oven_rq->oven_nr_running);
+    pr_info("OVEN: dequeue pid=%d flags=0x%x nr_running=%u\n",
+            p->pid, flags, oven_rq->oven_nr_running);
     return true;
 }
 
@@ -97,7 +94,7 @@ static void set_next_task_oven(struct rq *rq,
                                bool first)
 {
     p->se.exec_start = rq_clock_task(rq);
-
+    p->oven.time_slice = 1;
     pr_info("OVEN: set_next_task_oven next pid=%d first=%d\n",
             p->pid, first ? 1 : 0);
 
@@ -133,7 +130,7 @@ static void task_tick_oven(struct rq *rq,
 
         resched_curr(rq);
     } else {
-        pr_debug("OVEN: Time slice expired, pid=%d (solo)\n",
+        pr_info("OVEN: Time slice expired, pid=%d (solo)\n",
                  curr->pid);
     }
 }
@@ -160,6 +157,9 @@ static void put_prev_task_oven(struct rq *rq,
 
 static void switched_to_oven(struct rq *rq, struct task_struct *p)
 {
+    if (list_empty(&p->oven.run_list))
+        INIT_LIST_HEAD(&p->oven.run_list);
+    p->oven.time_slice = 1;
     pr_info("OVEN: switched_to_oven pid=%d curr=%d\n",
             p->pid,
             rq->curr ? rq->curr->pid : -1);
@@ -167,15 +167,27 @@ static void switched_to_oven(struct rq *rq, struct task_struct *p)
     if (task_current(rq, p)) {
         p->se.exec_start = rq_clock_task(rq);
         p->oven.time_slice = 1;
+        resched_curr(rq);
         return;
     }
 
-    if (list_empty(&p->oven.run_list)) {
-        enqueue_task_oven(rq, p, 0);
-    } else {
+    if (task_on_rq_queued(p))
         resched_curr(rq);
-    }
 }
+
+static void task_woken_oven(struct rq *rq, struct task_struct *p)
+{
+    if (!list_empty(&p->oven.run_list))
+        list_move_tail(&p->oven.run_list, &rq->oven.queue);
+    pr_info("OVEN: task_woken pid=%d\n", p->pid);
+}
+
+#ifdef CONFIG_SMP
+static int select_task_rq_oven(struct task_struct *p, int cpu, int flags)
+{
+    return task_cpu(p);
+}
+#endif
 
 DEFINE_SCHED_CLASS(oven) = {
 
@@ -191,17 +203,16 @@ DEFINE_SCHED_CLASS(oven) = {
 
 #ifdef CONFIG_SMP
     // .balance          = balance_oven,
-    // .select_task_rq   = select_task_rq_oven,
+    .select_task_rq   = select_task_rq_oven,
     .set_cpus_allowed    = set_cpus_allowed_common,
     // .rq_online        = rq_online_oven,
     // .rq_offline       = rq_offline_oven,
-    // .task_woken       = task_woken_oven,
     // .switched_from    = switched_from_oven,
     // .find_lock_rq     = find_lock_lowest_rq,  
 #endif
 
     .task_tick           = task_tick_oven,
-
+    .task_woken       = task_woken_oven,
     // .get_rr_interval  = get_rr_interval_oven,
 
     .prio_changed        = prio_changed_oven,

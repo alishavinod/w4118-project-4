@@ -2557,8 +2557,8 @@ extern const struct sched_class stop_sched_class;
 extern const struct sched_class dl_sched_class;
 extern const struct sched_class rt_sched_class;
 extern const struct sched_class fair_sched_class;
-extern const struct sched_class idle_sched_class;
 extern const struct sched_class oven_sched_class;
+extern const struct sched_class idle_sched_class;
 
 /*
  * Iterate only active classes. SCX can take over all fair tasks or be

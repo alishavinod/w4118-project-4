@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <sched.h>
 #include <errno.h>
+#include <unistd.h>
 
 unsigned long long fib(unsigned long long n)
 {
@@ -28,7 +29,7 @@ int main(int argc, char **argv)
 		fprintf(stderr, "Usage: ./fibonacci [number]\n");
 		exit(1);
 	}
-
+	sleep(1);
 	n = atoi(argv[1]);
 	return fib(n);
 }
