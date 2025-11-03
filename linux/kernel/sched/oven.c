@@ -182,6 +182,14 @@ static void task_woken_oven(struct rq *rq, struct task_struct *p)
     pr_info("OVEN: task_woken pid=%d\n", p->pid);
 }
 
+static void wakeup_preempt_oven(struct rq *rq, struct task_struct *p, int flags)
+{
+    if (rq->curr->sched_class != &oven_sched_class)
+        resched_curr(rq);
+
+    pr_info("OVEN: wakeup_preempt_oven new=%d curr=%d\n", p->pid, rq->curr->pid);
+}
+
 #ifdef CONFIG_SMP
 static int select_task_rq_oven(struct task_struct *p, int cpu, int flags)
 {
@@ -195,7 +203,7 @@ DEFINE_SCHED_CLASS(oven) = {
     .dequeue_task        = dequeue_task_oven,
     .yield_task          = yield_task_oven,
 
-    // .wakeup_preempt   = wakeup_preempt_oven,
+    .wakeup_preempt   = wakeup_preempt_oven,
 
     .pick_task           = pick_task_oven,
     .put_prev_task       = put_prev_task_oven,
