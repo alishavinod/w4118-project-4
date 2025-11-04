@@ -25,13 +25,12 @@ Part 1
 Part 2
 
 Part 3
-1. Making the init task run under your scheduler by editing init_task.c:
-- .policy = SCHED_NORMAL to .policy = SCHED_OVEN and adding .sched_class = &oven_sched_class
-2. Ensure new tasks are created with SCHED_OVEN / oven_sched_class by default by editing core.c
-- when the fork attempts to revert to priority/policy after forking rathering then setting p->policy = SCHED_NORMAL to p -> policy = SCHED_OVEN 
-- additionally we treat SCHED_NORMAL as OVEN_SCHED by ensuring that if a p->policy is set to SCHED_NORMAL we set p->sched_class = &oven_sched_class #this might be ruedundant given that I alread set the policy to SCHED_OVEN above
-- initialixe the oven cpu : init_oven_rq(&rq->oven) 
-3. Conically initialize the new kthread to oven scheduler
+Making the init task run under your scheduler by editing init_task.c:
+- .policy = SCHED_NORMAL to .policy = SCHED_OVEN
+- add is a .oven block above the .rt block in the init_task task struct:
+.oven		= {
+	.run_list	= LIST_HEAD_INIT(init_task.oven.run_list),
+},
 - replace sched_setscheduler_nocheck(current, SCHED_NORMAL, &param); with sched_setscheduler_nocheck(current, SCHED_OVEN, &param);
 
 
