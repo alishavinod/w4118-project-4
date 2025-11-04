@@ -909,7 +909,8 @@ struct dl_rq {
 
 struct oven_rq {
 	unsigned int oven_nr_running;
-	struct list_head queue;
+	struct list_head rr_q;
+	struct list_head w_q;
 };
 
 #ifdef CONFIG_FAIR_GROUP_SCHED
@@ -3203,6 +3204,7 @@ extern void init_cfs_rq(struct cfs_rq *cfs_rq);
 extern void init_rt_rq(struct rt_rq *rt_rq);
 extern void init_dl_rq(struct dl_rq *dl_rq);
 extern void init_oven_rq(struct oven_rq *oven_rq);
+extern void oven_set_weight(struct task_struct *p, u32 weight);
 
 //extern void init_sched_oven_entity(struct task_struct *p);
 

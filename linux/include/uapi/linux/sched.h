@@ -121,6 +121,9 @@ struct clone_args {
 #define SCHED_EXT		7
 #define SCHED_OVEN		8
 
+#define OVEN_MAX_WEIGHT        10000U
+#define OVEN_MIN_VALID_WEIGHT  1000U
+
 /* Can be ORed in to make sure the process is reverted back to SCHED_NORMAL on fork */
 #define SCHED_RESET_ON_FORK     0x40000000
 

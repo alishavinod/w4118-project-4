@@ -544,18 +544,18 @@ recheck:
 	if (attr->sched_flags & ~(SCHED_FLAG_ALL | SCHED_FLAG_SUGOV))
 		return -EINVAL;
 
-	/*
-	 * Valid priorities for SCHED_FIFO and SCHED_RR are
-	 * 1..MAX_RT_PRIO-1, valid priority for SCHED_NORMAL,
-	 * SCHED_BATCH and SCHED_IDLE is 0.
-	 */
-	if (attr->sched_priority > MAX_RT_PRIO-1)
-		return -EINVAL;
-	if ((dl_policy(policy) && !__checkparam_dl(attr)) ||
-        (rt_policy(policy) != (attr->sched_priority != 0)) ||
-        (policy == SCHED_OVEN && attr->sched_priority != 0))
-	   return -EINVAL;
+    if (policy != SCHED_OVEN) {
+        if (attr->sched_priority > MAX_RT_PRIO-1)
+            return -EINVAL;
+    } else {
+        if (attr->sched_priority > OVEN_MAX_WEIGHT)
+            return -EINVAL;
+    }
 
+	if (dl_policy(policy) && !__checkparam_dl(attr))
+		return -EINVAL;
+	if (policy != SCHED_OVEN && (rt_policy(policy) != (attr->sched_priority != 0)))
+		return -EINVAL;
 	if (user) {
 		retval = user_check_sched_setscheduler(p, attr, policy, reset_on_fork);
 		if (retval)
@@ -715,6 +715,13 @@ change:
 		p->sched_class = next_class;
 		p->prio = newprio;
 	}
+	if (policy == SCHED_OVEN) {
+		u32 w = attr->sched_priority;
+		if (w < OVEN_MIN_VALID_WEIGHT || w > OVEN_MAX_WEIGHT)
+			w = OVEN_MAX_WEIGHT;
+		oven_set_weight(p, w);
+	}
+	
 	__setscheduler_uclamp(p, attr);
 	check_class_changing(rq, p, prev_class);
 
