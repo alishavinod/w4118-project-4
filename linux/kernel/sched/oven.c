@@ -193,6 +193,71 @@ static void wakeup_preempt_oven(struct rq *rq, struct task_struct *p, int flags)
 		resched_curr(rq);
 }
 
+static struct task_struct *pick_pushable_oven_task(struct rq *rq, int cpu)
+{
+	struct oven_rq *orq = &rq->oven;
+	struct sched_oven_entity *se;
+	struct task_struct *p;
+
+	list_for_each_entry(se, &orq->w_q, run_list) {
+		p = container_of(se, struct task_struct, oven);
+		if (task_is_pushable(rq, p, cpu))
+			return p;
+	}
+
+	list_for_each_entry(se, &orq->rr_q, run_list) {
+		p = container_of(se, struct task_struct, oven);
+		if (task_is_pushable(rq, p, cpu))
+			return p;
+	}
+
+	return NULL;
+}
+
+static void pull_oven_task(struct rq *rq)
+{
+    int this_cpu = rq->cpu, cpu;
+	struct task_struct *p;
+	struct rq *src_rq;
+
+	if (num_online_cpus() < 2)
+		return ;
+
+	for_each_online_cpu(cpu) {
+		if (cpu == this_cpu)
+			continue;
+
+		src_rq = cpu_rq(cpu);
+		double_lock_balance(rq, src_rq);
+
+		if (src_rq->oven.oven_nr_running < 2) {
+			double_unlock_balance(rq, src_rq);
+			continue;
+		}
+
+		p = pick_pushable_oven_task(src_rq, this_cpu);
+		if (p)
+        {
+            move_queued_task_locked(src_rq, rq, p);
+            resched_curr(rq);
+            double_unlock_balance(rq, src_rq);
+            break;
+        }
+
+		double_unlock_balance(rq, src_rq);
+	}
+}
+
+static int balance_oven(struct rq *rq, struct task_struct *p, struct rq_flags *rf)
+{
+    if (!rq->oven.oven_nr_running) {
+        rq_unpin_lock(rq, rf);
+        pull_oven_task(rq);
+        rq_repin_lock(rq, rf);
+    }
+    return rq->oven.oven_nr_running > 0;
+}
+
 #ifdef CONFIG_SMP
 static int select_task_rq_oven(struct task_struct *p, int cpu, int flags)
 {
@@ -215,7 +280,7 @@ DEFINE_SCHED_CLASS(oven) = {
     .set_next_task       = set_next_task_oven,
 
 #ifdef CONFIG_SMP
-    // .balance          = balance_oven,
+    .balance          = balance_oven,
     .select_task_rq   = select_task_rq_oven,
     .set_cpus_allowed    = set_cpus_allowed_common,
     // .rq_online        = rq_online_oven,
