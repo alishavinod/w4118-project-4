@@ -1,12 +1,14 @@
 CC=gcc
 CFLAGS=-O2 -Wall -Wextra
-all: fibonacci fibonacci_oven
+
+all: fibonacci cfs_fibonacci
 
 fibonacci: fibonacci.c
 	$(CC) $(CFLAGS) -o $@ $<
 
-fibonacci_oven: fibonacci.c
-	$(CC) $(CFLAGS) -DFIB_USE_OVEN -o $@ $<
+cfs_fibonacci: cfs_fibonacci.c
+	$(CC) $(CFLAGS) -o $@ $<
+
 .PHONY: clean
 clean:
-	rm fibonacci fibonacci_oven
+	rm -f fibonacci cfs_fibonacci

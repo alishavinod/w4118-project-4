@@ -6,7 +6,7 @@ BEGIN
 }
 
 tracepoint:sched:sched_process_exec
-/ pid == tid && (comm == "fibonacci" || comm == "fibonacci_oven") /
+/ pid == tid && (comm == "fibonacci" || comm == "cfs_fibonacci") /
 {
   @start_time[args.pid] = (uint64)nsecs;
 
