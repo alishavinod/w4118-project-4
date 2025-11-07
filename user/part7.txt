@@ -9,8 +9,8 @@ of the function that initializes the idle tasks on CPUs other than the boot CPU
 for a multi-CPU system. What is the PID of the task that calls this function?
 Note: make sure you use v6.14.
 
-https://elixir.bootlin.com/linux/v6.14/source/[your answer]
-PID: [your answer]
+https://elixir.bootlin.com/linux/v6.14/source/kernel/smpboot.c#L63
+PID: 0
 
 
 =================================== Q1 end ====================================
@@ -24,7 +24,7 @@ Select the file and line number most related to the SCHED_RR (i.e. do not select
 a generic helper function that may be used outside of SCHED_RR).
 Note: make sure you use v6.14.
 
-https://elixir.bootlin.com/linux/v6.14/source/[your answer]
+https://elixir.bootlin.com/linux/v6.14/source/kernel/sched/rt.c#L2557
 
 =================================== Q2 end ====================================
 
@@ -47,6 +47,6 @@ x86: https://elixir.bootlin.com/linux/v6.14/source/[your answer]
 4. What is the default time period for a tick? Write your answer in milliseconds.
 Hint: You may need to look in the kernel configuration files to find this answer.
 
-[your answer] ms
+1 ms
 
 =================================== Q4 end ====================================
