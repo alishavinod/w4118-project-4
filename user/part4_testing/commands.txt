@@ -1,0 +1,13 @@
+
+In two terminals:
+sudo bpftrace trace_fib.bt > cfs_fib.csv
+sudo ./run_taskset_cfs.sh taskset1.txt
+
+sudo bpftrace trace_fib.bt > oven_fib.csv
+sudo ./run_taskset_oven_auto.sh taskset1.txt
+
+Calculate average:
+
+awk -F, 'NR>1 && $1 ~ /fibonacci/ {sum+=$4; n++} END {print "avg total ms =", sum/n}' oven_fib.csv
+avg total ms = 53.0101
+
