@@ -191,19 +191,23 @@ static void wakeup_preempt_oven(struct rq *rq, struct task_struct *p, int flags)
 static struct task_struct *pick_pushable_oven_task(struct rq *rq, int cpu)
 {
 	struct oven_rq *orq = &rq->oven;
-	struct sched_oven_entity *se;
-	struct task_struct *p;
-
-	list_for_each_entry(se, &orq->w_q, run_list) {
-		p = container_of(se, struct task_struct, oven);
-		if (task_is_pushable(rq, p, cpu))
-			return p;
+	
+	if (!list_empty(&orq->w_q)) {
+		struct sched_oven_entity *pos;
+		list_for_each_entry_reverse(pos, &orq->w_q, run_list) {
+			struct task_struct *p = container_of(pos, struct task_struct, oven);
+			if (task_is_pushable(rq, p, cpu))
+				return p;
+		}
 	}
 
-	list_for_each_entry(se, &orq->rr_q, run_list) {
-		p = container_of(se, struct task_struct, oven);
-		if (task_is_pushable(rq, p, cpu))
-			return p;
+	if (!list_empty(&orq->rr_q)) {
+		struct sched_oven_entity *pos;
+		list_for_each_entry(pos, &orq->rr_q, run_list) {
+			struct task_struct *p = container_of(pos, struct task_struct, oven);
+			if (task_is_pushable(rq, p, cpu))
+				return p;
+		}
 	}
 
 	return NULL;
@@ -216,7 +220,7 @@ static void pull_oven_task(struct rq *rq)
 	struct rq *src_rq;
 
 	if (num_online_cpus() < 2)
-		return ;
+		return;
 
 	for_each_online_cpu(cpu) {
 		if (cpu == this_cpu)
