@@ -49,7 +49,7 @@ static void enqueue_task_oven(struct rq *rq, struct task_struct *p, int flags)
 		list_add_tail(&se->run_list, &orq->rr_q);
 	else
 		wq_insert_sorted(orq, p);
-    //list_add_tail(&se->run_list, &orq->queue);
+
     orq->oven_nr_running++;
     add_nr_running(rq, 1);
 
@@ -142,11 +142,6 @@ static void task_tick_oven(struct rq *rq, struct task_struct *curr, int queued)
 	}
 }
 
-static void prio_changed_oven(struct rq *rq, struct task_struct *p, int oldprio)
-{
-	
-}
-
 static void put_prev_task_oven(struct rq *rq,
                                struct task_struct *prev,
                                struct task_struct *next)
@@ -196,9 +191,19 @@ static void wakeup_preempt_oven(struct rq *rq, struct task_struct *p, int flags)
 #ifdef CONFIG_SMP
 static int select_task_rq_oven(struct task_struct *p, int cpu, int flags)
 {
-    if (cpumask_test_cpu(cpu, p->cpus_ptr))
-        return cpu;
-    return task_cpu(p);
+	int best = cpu;
+	int best_nr = cpu_rq(cpu)->oven.oven_nr_running;
+
+	for_each_cpu(cpu, p->cpus_ptr) {
+		int nr = cpu_rq(cpu)->oven.oven_nr_running;
+		if (nr < best_nr) {
+			best = cpu;
+			best_nr = nr;
+			if (best_nr == 0)
+				break;
+		}
+	}
+	return best;
 }
 #endif
 
@@ -228,7 +233,7 @@ DEFINE_SCHED_CLASS(oven) = {
     .task_woken       = task_woken_oven,
     // .get_rr_interval  = get_rr_interval_oven,
 
-    .prio_changed        = prio_changed_oven,
+    //.prio_changed        = prio_changed_oven,
     .switched_to         = switched_to_oven,
 
     //.update_curr         = update_curr_oven,

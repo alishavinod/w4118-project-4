@@ -1,0 +1,104 @@
+#!/usr/bin/env bpftrace
+
+BEGIN
+{
+  printf("COMM,PID,RUNQ_MS,TOTAL_MS\n");
+}
+
+tracepoint:sched:sched_process_exec
+/ pid == tid && (comm == "fibonacci" || comm == "fibonacci_oven") /
+{
+  @start_time[args.pid] = (uint64)nsecs;
+
+  @rq_on[args.pid]     = 1;
+  @rq_last[args.pid]   = (uint64)nsecs;
+  @rq_ns[args.pid]     = (uint64)0;
+
+  @oncpu_on[args.pid]   = 1;
+  @oncpu_last[args.pid] = (uint64)nsecs;
+  @oncpu_ns[args.pid]   = (uint64)0;
+}
+
+tracepoint:sched:sched_wakeup,
+tracepoint:sched:sched_wakeup_new
+/ @start_time[args.pid] && !@rq_on[args.pid] /
+{
+  @rq_on[args.pid]   = 1;
+  @rq_last[args.pid] = (uint64)nsecs;
+}
+
+tracepoint:sched:sched_switch
+/ @start_time[args.prev_pid] /
+{
+  $pid = args.prev_pid;
+  $now = (uint64)nsecs;
+
+  if (@oncpu_on[$pid]) {
+    @oncpu_ns[$pid] += ($now - @oncpu_last[$pid]);
+    @oncpu_on[$pid] = 0;
+  }
+
+  if (@rq_on[$pid] && args.prev_state /* 0 == still runnable */ != 0) {
+    @rq_ns[$pid]   += ($now - @rq_last[$pid]);
+    @rq_on[$pid]    = 0;
+  }
+}
+
+tracepoint:sched:sched_switch
+/ @start_time[args.next_pid] /
+{
+  $pid = args.next_pid;
+  $now = (uint64)nsecs;
+
+  @oncpu_on[$pid]   = 1;
+  @oncpu_last[$pid] = $now;
+
+  if (!@rq_on[$pid]) {
+    @rq_on[$pid]   = 1;
+    @rq_last[$pid] = $now;
+  }
+}
+
+tracepoint:sched:sched_process_exit
+/ pid == tid && @start_time[args.pid] /
+{
+  $pid = args.pid;
+  $now = (uint64)nsecs;
+
+  if (@oncpu_on[$pid]) {
+    @oncpu_ns[$pid] += ($now - @oncpu_last[$pid]);
+    @oncpu_on[$pid]  = 0;
+  }
+
+  if (@rq_on[$pid]) {
+    @rq_ns[$pid]   += ($now - @rq_last[$pid]);
+    @rq_on[$pid]    = 0;
+  }
+
+  $rq_wait_ns = @rq_ns[$pid] - @oncpu_ns[$pid];
+  $rq_ms      = (uint64)($rq_wait_ns / 1000000);
+  $total_ms   = (uint64)((($now - @start_time[$pid])) / 1000000);
+
+  printf("%s,%d,%llu,%llu\n", comm, $pid, $rq_ms, $total_ms);
+
+  delete(@start_time[$pid]);
+
+  delete(@rq_on[$pid]);
+  delete(@rq_last[$pid]);
+  delete(@rq_ns[$pid]);
+
+  delete(@oncpu_on[$pid]);
+  delete(@oncpu_last[$pid]);
+  delete(@oncpu_ns[$pid]);
+}
+
+END
+{
+  clear(@start_time);
+  clear(@rq_on);
+  clear(@rq_last);
+  clear(@rq_ns);
+  clear(@oncpu_on);
+  clear(@oncpu_last);
+  clear(@oncpu_ns);
+}
