@@ -9,20 +9,36 @@ Homework Assignment 4
 Contributions:
 
 Alisha Vinod
-Part 2 - ...
+Part 2 
+2.1 - Oven datastructures - implemented bare skeleton for oven scheduler
+2.3 - Scheduling statistics - added execution time calc into oven
+2.4 - Scheduling multiple tasks - timeslice 1 quantum for each task
+2.5 - Scheduling multiple tasks that sleep - Enabled oven scheduler to support sleep behaviour
+Part 5
+Implemented load balancing - idle balance for oven
+Computation of avergae completion time results
 
 Owen Keith
 Part 1 - ...
 Part 2 - ...
+Part 4 - ...
 
 Jenny Leana Fotso Ngompe
 Part 1 - Implementing measure scheduler performance with eBPF
 Part 3 - making oven the default scheduler 
+Part 7
 
 Description
 Part 1 
 
 Part 2
+Implementing the oven scheduler
+- First, we created a bare skeleton with definition of the oven data structures like run queue, sched_entity and the 
+required functions for the scheduler class.
+- The scheduler was then configured to run a single task from the runqueue with the help of enqueue_task_oven, dequeue_task_oven and pick_task_oven
+- Inorder to measure execution time statistics, change were made to record exec_start
+- Next, we implemented scheduling of multiple tasks by giving each of them 1 quantum time slice, after this quantum the current task is pushed to 
+the end of the runqueue and the next task is picked. Sleep functionality for task was also taken care of with the help of task_woken_oven and select_task_rq_oven
 
 Part 3
 Making the init task run under your scheduler by editing init_task.c:
@@ -36,5 +52,35 @@ Making the init task run under your scheduler by editing init_task.c:
 
 Part 4
 Part 5
+Implemented idle balancing as a part of this step, Took inspiration from idle balancing done in balance_rt funtion in rt.c - executed logic to check
+for other CPUs with tasks > 2 when current CPU is idle and pushed tasks across CPUs to the idle CPU to run.
+The implementation for this has been carried out by the functions balance_oven, pull_oven_task and pick_pushable_oven_task in oven.c
 Part 6
 Part 7
+
+
+Average completion times - case by case scenarios
+Note: Multi-CPU has been run on 2 CPU VM
+
+CFS SCHEDULER:
+Single CPU
+Taskset1 - 
+Taskset2 - 
+
+Multi CPU
+Taskset1 - 
+Taskset2 - 
+
+OVEN SCHEDULER:
+Single CPU
+Taskset1 - avg total ms = 13.2727
+Taskset2 - avg total ms = 6.77778
+
+Multi CPU
+Taskset1 - avg total ms = 13.8182
+Taskset2 - avg total ms = 7.10101
+
+OVEN SCHEDULER WITH LOAD BALANCE:
+
+Taskset1 - 
+Taskset2 - 
