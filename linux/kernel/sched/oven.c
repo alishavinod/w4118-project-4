@@ -7,6 +7,16 @@ static inline bool oven_is_rr(const struct task_struct *p)
 	return p->oven.weight == OVEN_MAX_WEIGHT;
 }
 
+static inline u32 oven_head_weight(struct oven_rq *orq)
+{
+    if (list_empty(&orq->w_q))
+        return OVEN_MAX_WEIGHT;
+    struct sched_oven_entity *se =
+        list_first_entry(&orq->w_q, struct sched_oven_entity, run_list);
+    struct task_struct *p = container_of(se, struct task_struct, oven);
+    return p->oven.weight;
+}
+
 void oven_set_weight(struct task_struct *p, u32 weight)
 {
 	if (weight < OVEN_MIN_VALID_WEIGHT || weight > OVEN_MAX_WEIGHT)
@@ -67,9 +77,11 @@ static void enqueue_task_oven(struct rq *rq, struct task_struct *p, int flags)
 			struct task_struct *c = rq->curr;
 			if (oven_is_rr(c) && !oven_is_rr(p))
 				resched_curr(rq);
-			else if (!oven_is_rr(c) && !oven_is_rr(p) &&
-			         p->oven.weight < c->oven.weight)
-				resched_curr(rq);
+			else if (!oven_is_rr(c)){
+				u32 minw = oven_head_weight(&rq->oven);
+            	if (minw < c->oven.weight)
+                	resched_curr(rq);
+			}
 		}
 	}
 }
@@ -137,9 +149,17 @@ static void task_tick_oven(struct rq *rq, struct task_struct *curr, int queued)
 			list_move_tail(&curr->oven.run_list, &rq->oven.rr_q);
 			resched_curr(rq);
 		}
-	} else {
-		curr->oven.time_slice = 1;
-	}
+		return;
+	} 
+
+	if (!list_empty(&rq->oven.w_q)) {
+        u32 headw = oven_head_weight(&rq->oven);
+        if (headw < curr->oven.weight)
+            resched_curr(rq);
+    }
+
+	curr->oven.time_slice = 1;
+	
 }
 
 static void put_prev_task_oven(struct rq *rq,
