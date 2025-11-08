@@ -26,10 +26,19 @@ Part 4 - ...
 Jenny Leana Fotso Ngompe
 Part 1 - Implementing measure scheduler performance with eBPF
 Part 3 - making oven the default scheduler 
-Part 7
+Part 7 - Written Questions
 
 Description
 Part 1 
+- when the process start executing (sched_process_exec) we record the start time 
+- we also intialize the runq time, oncpu time and last time stamps 
+- when process is enqued which we mark that it is now on the runq by setting rq_on to 1 and we save the enqueue time stamp 
+- when the process is dequequed we calculate how long it was waiting in the queue (nsecs - @enqueue_time[pid]) and ass this duration to total runq time 
+- we also track when the context switch is called using tracepoint:sched:sched_switch, when this happens the process leaves the CPU 
+- we calculate how long this process has been riinnung, make it off the CPU and update runq wait 
+- when the process exits (tracepoint:sched:sched_process_exit) we compute the total time (now - start_time) and total runq time (runq_time)
+- we then convert nanoseconds to miliseconds and we print the summary
+
 
 Part 2
 Implementing the oven scheduler
@@ -51,12 +60,15 @@ Making the init task run under your scheduler by editing init_task.c:
 
 
 Part 4
+
 Part 5
 Implemented idle balancing as a part of this step, Took inspiration from idle balancing done in balance_rt funtion in rt.c - executed logic to check
 for other CPUs with tasks > 2 when current CPU is idle and pushed tasks across CPUs to the idle CPU to run.
 The implementation for this has been carried out by the functions balance_oven, pull_oven_task and pick_pushable_oven_task in oven.c
 Part 6
+
 Part 7
+Answered written questions based on online resouces and observation from other parts of homework.
 
 
 Average completion times - case by case scenarios
