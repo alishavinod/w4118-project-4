@@ -46,9 +46,19 @@ Part 5 - Minor changes
 Jenny Leana Fotso Ngompe
 Part 1 - Implementing measure scheduler performance with eBPF
 Part 3 - making oven the default scheduler 
-Part 7
+Part 7 - Written Questions
 
 Description
+Part 1 
+- when the process start executing (sched_process_exec) we record the start time 
+- we also intialize the runq time, oncpu time and last time stamps 
+- when process is enqued which we mark that it is now on the runq by setting rq_on to 1 and we save the enqueue time stamp 
+- when the process is dequequed we calculate how long it was waiting in the queue (nsecs - @enqueue_time[pid]) and ass this duration to total runq time 
+- we also track when the context switch is called using tracepoint:sched:sched_switch, when this happens the process leaves the CPU 
+- we calculate how long this process has been riinnung, make it off the CPU and update runq wait 
+- when the process exits (tracepoint:sched:sched_process_exit) we compute the total time (now - start_time) and total runq time (runq_time)
+- we then convert nanoseconds to miliseconds and we print the summary
+
 Part 1
 Measuring completion time with eBPF (bpftrace)
 
@@ -94,47 +104,14 @@ Making the init task run under your scheduler by editing init_task.c:
 - replace sched_setscheduler_nocheck(current, SCHED_NORMAL, &param); with sched_setscheduler_nocheck(current, SCHED_OVEN, &param);
 
 Part 4
-Beating CFS on Fibonacci: design + implementation
-
-Workload insight
-- fibonacci(n) (with the intentionally inefficient recursive implementation) is CPU-bound and its runtime is monotonic in n (roughly ~ φ^n).
-- For a batch of independent CPU jobs, the policy that minimizes mean completion time is SJF/SRPT: always run the shortest job first and preempt if a shorter job arrives.
-
-Oven policy
-- MAX_WEIGHT (=10000) → RR mode, 1 tick time slice (unchanged).
-- weight < MAX_WEIGHT → “optimized” weighted mode:
-  - We maintain a simple list `w_q` sorted by ascending weight (stable for ties).
-  - `pick_task_oven()` chooses from `w_q` first (shortest) and falls back to `rr_q` only if `w_q` is empty.
-  - `wakeup_preempt_oven()`/`enqueue_task_oven()` trigger preemption when:
-    - current is RR and a weighted task arrives, or
-    - both are weighted and the new task has strictly smaller weight.
-
-Weight selection (userspace)
-- We compute the weight inside `fibonacci.c` at process start (per spec/TA guidance) and call `sched_setscheduler(…, SCHED_OVEN, &param)` immediately:
-  - `choose_weight_from_n(n)` maps small n → small weight so Oven’s order matches job length.
-  - Simple, effective mapping we used: `weight = BASE + STEP * n`, clamped to `MAX_WEIGHT - 1` to stay in weighted mode (BASE ≥ kernel OVEN_MIN_VALID_WEIGHT).
-  - This avoids clamping to RR and provides enough spread so the scheduler can differentiate costs.
-
-SMP (Part 4 only: no migration yet since that was part 5)
-- To avoid end-of-run stragglers on multi-CPU runs without migration, we added a **cost-aware placement** heuristic in `select_task_rq_oven`:
-  - Track per-rq totals (e.g., `wq_weight_sum` for weighted jobs).
-  - Enqueue a new weighted job on the CPU with the lowest `wq_weight_sum` (RR jobs use a simple `rr_nr_running` count).
-  - This distributes heavy jobs at birth and materially reduces the tail.
-
-Key code
-- `enqueue_task_oven()` / `dequeue_task_oven()` — queue and counters updates; RR vs weighted paths.
-- `wq_insert_sorted()` — stable insert by weight (strictly less inserts before; ties go to tail).
-- `pick_task_oven()` — prefer weighted head (shortest) over RR.
-- `wakeup_preempt_oven()` and `task_woken_oven()` — maintain invariant and preempt when a strictly smaller weighted job becomes runnable.
-- `select_task_rq_oven()` — cost-aware initial CPU placement (uses per-rq totals).
-- `fibonacci.c` — `choose_weight_from_n()` + `sched_setscheduler()` at program start to pass weights into the kernel.
-
 Part 5
 Implemented idle balancing as a part of this step, Took inspiration from idle balancing done in balance_rt funtion in rt.c - executed logic to check
 for other CPUs with tasks > 2 when current CPU is idle and pushed tasks across CPUs to the idle CPU to run.
 The implementation for this has been carried out by the functions balance_oven, pull_oven_task and pick_pushable_oven_task in oven.c
 Part 6
+
 Part 7
+
 
 Average completion times - case by case scenarios
 Note: Multi-CPU has been run on 2 CPU VM
