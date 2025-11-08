@@ -10,7 +10,7 @@ pids=()
 while IFS= read -r n; do
   [ -n "${n// }" ] || continue
   [[ "$n" =~ ^# ]] && continue
-  ./cfs_fibonacci "$n" &
+  ./fibonacci_cfs "$n" &
   pids+=("$!")
 done < "$FILE"
 

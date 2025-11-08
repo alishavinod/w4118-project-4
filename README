@@ -84,3 +84,15 @@ OVEN SCHEDULER WITH LOAD BALANCE:
 
 Taskset1 - 
 Taskset2 - 
+
+OVEN SCHEDULER WITH FIBONACCI_TAIL:
+
+Taskset1
+Oven: Tail completion time = 979
+CFS: Tail completion time = 1001
+
+Taskset2 
+Oven: Tail completion time = 381
+CFS: Tail completion time = 370
+
+The tail completion time for oven is better than cfs for taskset 1 and comparable for task set 2.
