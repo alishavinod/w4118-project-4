@@ -10,11 +10,44 @@ my team.
 Alisha Vinod
 av3311
 
-In doing my homework, I certify that I have not used any materials
-other than the course textbooks and Linux source code, and I have not
-discussed the homework assignment with anyone other than the W4118
-instructional staff and, for the team programming portion of the assignment,
-my team.
+1. https://www.youtube.com/watch?v=MkJfuI5_hjc
+Lecture about CFS, used for part 4.
+
+2. https://www.youtube.com/watch?v=keUYCNa7_DY
+Slightly outdated but helpful video I watched for general scheduling info.
+
+3. https://www.youtube.com/watch?v=eyP3iu2aPPQ
+Another video I watched and used for parts 2 and 4
+
+4. https://www.youtube.com/watch?v=Wb_vD3XZYOA
+Very cool documentary on eBPF, didn't give me much for the HW, but TAs might enjoy.
+
+5. https://www.youtube.com/watch?v=J_EehoXLbIU
+Computerphile video on eBPF I watched
+
+6. https://www.youtube.com/watch?v=TJgxjVTZtfw
+eBPF tutorial I watched
+
+7. https://stackoverflow.com/questions/3086864/how-to-create-a-new-linux-kernel-scheduler
+Useful stack post I went back to a few times, older kernel version, but helpful baseline structure
+
+8. http://ck.kolivas.org/patches/bfs/
+Looked at this custom scheduler called "Con Kolivas Brainfuck Scheduler" which I found via the stack post.
+
+9. https://developer.ibm.com/tutorials/l-completely-fair-scheduler/
+IBM tutorial on CFS I read.
+
+10. https://chatgpt.com/share/690ec66a-5428-8011-85f2-96eb7e0a2bc2
+NOTE: This is not my main chat for this HW. I forgot to name it cs4118 and I deleted it when I was clearing out my work-related chats.
+I can share an overview of all the prompts I used:
+- Went through basically all of rt.c, asked it about the structure, function implementation, data sctructures, etc.
+- Did the same for stop_task.c after reading the hint on Ed.
+- Walked through /kernel/sched/syscalls.c in the chat.
+- Re-walked through the slides Teresa created for the overview OH I attended.
+- Asked a couple eBFP syntax questions. 
+- Asked a bunch of questions about CFS.
+I adhered to the same "ask for conceptual explinations and code break downs, not code generation" methodology I've used on all the HWs so far!
+
 Owen Keith 
 ock2103
 
