@@ -37,8 +37,8 @@ to schedule. This location is different for ARM64 and x86 - provide the answer f
 both.
 Note: make sure you use v6.14.
 
-ARM64: https://elixir.bootlin.com/linux/v6.14/source/[your answer]
-x86: https://elixir.bootlin.com/linux/v6.14/source/[your answer]
+ARM64: https://elixir.bootlin.com/linux/v6.14/source/kernel/sched/core.c#L6253
+x86: https://elixir.bootlin.com/linux/v6.14/source/kernel/sched/core.c#L6253
 
 =================================== Q3 end ====================================
 
